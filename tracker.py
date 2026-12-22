@@ -1,17 +1,12 @@
-# New Year's Resolution Tracker
-# Write your program in this file. It's the one you turn in.
-# Work in order: Level 1 first, then 2, 3, 4, 5. Run "python check.py" any time.
-#
-# My plan:
-#
-
 from datetime import date, timedelta
 
-from data import CHECKINS, GOALS, RAW_LOG, TODAY
+
+def _to_date(s):
+    year, month, day = map(int, s.split("-"))
+    return date(year, month, day)
 
 
-# -------- Level 1 --------
-# How many different days have a check in for this resolution.
+# Level 1: Days done
 def days_done(checkins, resolution):
     days = set()
     for day, res in checkins:
@@ -20,35 +15,45 @@ def days_done(checkins, resolution):
     return len(days)
 
 
-# -------- Level 2 --------
-# (longest, current) streak of days in a row. A missed day breaks it.
+# Level 2: Daily streaks
 def daily_streaks(checkins, resolution, today):
-    return None
+    days = {_to_date(day) for day, res in checkins if res == resolution}
+    if not days:
+        return (0, 0)
+
+    today_d = _to_date(today)
+    start = min(days)
+    end = today_d if today_d in days else today_d - timedelta(days=1)
+
+    longest = 0
+    current = 0
+    d = start
+    while d <= end:
+        if d in days:
+            current += 1
+            if current > longest:
+                longest = current
+        else:
+            current = 0
+        d += timedelta(days=1)
+
+    return (longest, current)
 
 
-# -------- Level 3 --------
-# Same as Level 2, with one freeze per calendar month.
+# Level 3: Streak freezes
 def freeze_streaks(checkins, resolution, today):
-    return None
+    pass
 
 
-# -------- Level 4 --------
-# (longest, current) streak of weeks in a row that met the goal.
+# Level 4: Weekly goals
 def weekly_streaks(checkins, resolution, per_week, today):
-    return None
+    pass
 
 
-# -------- Level 5 --------
-# Turn the messy log into check ins. Returns (checkins, bad_lines).
+# Level 5: The messy log
 def clean_log(lines, goals, today):
-    return None
+    pass
 
 
-# One row per resolution: (resolution, days, longest, current, unit).
 def report(lines, goals, today):
-    return None
-
-
-if __name__ == "__main__":
-    # Try your functions here.
-    print(days_done(CHECKINS, "read"))
+    pass
