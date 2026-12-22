@@ -13,7 +13,11 @@ from data import CHECKINS, GOALS, RAW_LOG, TODAY
 # -------- Level 1 --------
 # How many different days have a check in for this resolution.
 def days_done(checkins, resolution):
-    return None
+    days = set()
+    for day, res in checkins:
+        if res == resolution:
+            days.add(day)
+    return len(days)
 
 
 # -------- Level 2 --------
