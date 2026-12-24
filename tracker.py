@@ -6,6 +6,33 @@ def _to_date(s):
     return date(year, month, day)
 
 
+def _parse_clean_date(raw_date, today_d):
+    parts = raw_date.split("-")
+    if len(parts) == 3:
+        y_str, m_str, d_str = parts
+        if len(y_str) != 4 or not (y_str.isdigit() and m_str.isdigit() and d_str.isdigit()):
+            return None
+        year, month, day = int(y_str), int(m_str), int(d_str)
+    else:
+        slash_parts = raw_date.split("/")
+        if len(slash_parts) != 3:
+            return None
+        m_str, d_str, y_str = slash_parts
+        if len(y_str) != 4 or not (y_str.isdigit() and m_str.isdigit() and d_str.isdigit()):
+            return None
+        year, month, day = int(y_str), int(m_str), int(d_str)
+
+    try:
+        parsed = date(year, month, day)
+    except ValueError:
+        return None
+
+    if parsed > today_d:
+        return None
+
+    return parsed.isoformat()
+
+
 # Level 1: Days done
 def days_done(checkins, resolution):
     days = set()
@@ -101,10 +128,72 @@ def weekly_streaks(checkins, resolution, per_week, today):
 
     return (longest, current)
 
+
 # Level 5: The messy log
 def clean_log(lines, goals, today):
-    pass
+    today_d = _to_date(today)
+    checkins = []
+    bad_lines = []
+
+    for line_num, raw_line in enumerate(lines, start=1):
+        stripped = raw_line.strip()
+        if not stripped:
+            bad_lines.append(line_num)
+            continue
+
+        parts = stripped.split(",")
+        if len(parts) != 2:
+            bad_lines.append(line_num)
+            continue
+
+        left = parts[0].strip().lower()
+        right = parts[1].strip().lower()
+
+        if not left or not right:
+            bad_lines.append(line_num)
+            continue
+
+        if left == "undo":
+            if right not in goals:
+                bad_lines.append(line_num)
+                continue
+            removed = False
+            for idx in range(len(checkins) - 1, -1, -1):
+                if checkins[idx][1] == right:
+                    checkins.pop(idx)
+                    removed = True
+                    break
+            if not removed:
+                bad_lines.append(line_num)
+            continue
+
+        if right not in goals:
+            bad_lines.append(line_num)
+            continue
+
+        iso_day = _parse_clean_date(left, today_d)
+        if iso_day is None:
+            bad_lines.append(line_num)
+            continue
+
+        checkins.append((iso_day, right))
+
+    return (checkins, bad_lines)
 
 
 def report(lines, goals, today):
-    pass
+    checkins, _ = clean_log(lines, goals, today)
+    rows = []
+
+    for res, goal in goals.items():
+        done = days_done(checkins, res)
+        if goal == "daily":
+            longest, current = freeze_streaks(checkins, res, today)
+            unit = "days"
+        else:
+            longest, current = weekly_streaks(checkins, res, goal, today)
+            unit = "weeks"
+        rows.append((res, done, longest, current, unit))
+
+    rows.sort(key=lambda row: (-row[1], row[0]))
+    return rows
